@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Film Script Evaluator</title>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+
+  <main class="page">
+
+    <section class="hero">
+
+      <div class="hero-badge">
+        AWS Bedrock • Serverless AI
+      </div>
+
+      <h1>Film Script Evaluator</h1>
+
+      <p class="hero-copy">
+        Upload a Final Draft screenplay and receive an AI-powered
+        evaluation across plot, characters, dialogue, themes and originality.
+      </p>
+
+    </section>
+
+
+    <section class="upload-card">
+
+      <div class="upload-zone" id="uploadZone">
+
+        <div class="upload-icon">
+          🎬
+        </div>
+
+        <h2>Upload your screenplay</h2>
+
+        <p>
+          Select a Final Draft <strong>.fdx</strong> file.
+        </p>
+
+        <input
+          type="file"
+          id="fileInput"
+          accept=".fdx"
+          hidden
+        />
+
+        <button
+          id="selectFileButton"
+          class="secondary-button"
+          type="button"
+        >
+          Choose FDX File
+        </button>
+
+        <div
+          id="selectedFile"
+          class="selected-file"
+        ></div>
+
+      </div>
+
+
+      <button
+        id="evaluateButton"
+        class="primary-button"
+        type="button"
+        disabled
+      >
+        Evaluate Script
+      </button>
+
+
+      <div
+        id="statusBox"
+        class="status-box hidden"
+      >
+
+        <div class="spinner"></div>
+
+        <div>
+          <strong id="statusTitle">
+            Analysing screenplay...
+          </strong>
+
+          <p id="statusMessage">
+            Your script is moving through the AWS evaluation pipeline.
+          </p>
+        </div>
+
+      </div>
+
+
+      <div
+        id="errorBox"
+        class="error-box hidden"
+      ></div>
+
+    </section>
+
+
+    <section
+      id="report"
+      class="report hidden"
+    >
+
+      <div class="report-header">
+
+        <div>
+          <p class="eyebrow">
+            AI SCREENPLAY REPORT
+          </p>
+
+          <h2>Evaluation complete</h2>
+        </div>
+
+
+        <div class="overall-score">
+
+          <span id="overallScore">
+            -
+          </span>
+
+          <small>
+            / 10
+          </small>
+
+        </div>
+
+      </div>
+
+
+      <article class="summary-card">
+
+        <h3>Executive Summary</h3>
+
+        <p id="summary"></p>
+
+      </article>
+
+
+      <div
+        id="categoryGrid"
+        class="category-grid"
+      ></div>
+
+
+      <div class="insights-grid">
+
+        <article class="insight-card">
+
+          <h3>
+            Top Strengths
+          </h3>
+
+          <ul id="topStrengths"></ul>
+
+        </article>
+
+
+        <article class="insight-card">
+
+          <h3>
+            Priority Improvements
+          </h3>
+
+          <ul id="priorityImprovements"></ul>
+
+        </article>
+
+      </div>
+
+
+      <article class="recommendation-card">
+
+        <p class="eyebrow">
+          FINAL RECOMMENDATION
+        </p>
+
+        <p id="recommendation"></p>
+
+      </article>
+
+
+      <div class="new-evaluation">
+
+        <button
+          id="newEvaluationButton"
+          class="secondary-button"
+          type="button"
+        >
+          Evaluate Another Script
+        </button>
+
+      </div>
+
+    </section>
+
+
+    <footer>
+
+      <p>
+        Powered by Amazon API Gateway, AWS Lambda, Amazon S3
+        and Amazon Bedrock.
+      </p>
+
+    </footer>
+
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>

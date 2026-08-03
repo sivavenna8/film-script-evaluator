@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# AWS SAM build output
+.aws-sam/
+
+# AWS / environment secrets
+.env
+.env.*
+*.pem
+*.key
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+
+# Local caches
+.pytest_cache/
+.mypy_cache/
+
+# Optional local-only generated files
+examples/*_test.json
+
+# Local frontend configuration
+web/config.js
+
+# Local SAM deployment configuration
+samconfig.toml
+
+.venv-1/

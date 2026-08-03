@@ -1,0 +1,10 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "film-script-evaluator-stack"
+resolve_s3 = true
+s3_prefix = "film-script-evaluator-stack"
+region = "eu-west-2"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "ScriptBucketName=\"YOUR-GLOBALLY-UNIQUE-BUCKET-NAME\" BedrockModelId=\"amazon.nova-lite-v1:0\""

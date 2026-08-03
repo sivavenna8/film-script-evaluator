@@ -1,0 +1,102 @@
+You are an expert film script analyst.
+
+Evaluate the screenplay provided below using the following five criteria:
+
+1. Plot Structure and Pacing
+Evaluate:
+- overall narrative structure
+- setup, conflict, climax, and resolution
+- pacing between scenes
+- whether any sections feel rushed or slow
+
+2. Character Development and Motivations
+Evaluate:
+- clarity of character goals
+- consistency of motivations
+- character arcs
+- relationships between major characters
+- emotional depth
+
+3. Dialogue and Interactions
+Evaluate:
+- naturalness of dialogue
+- distinctiveness of character voices
+- whether dialogue advances plot or character
+- quality of character interactions
+- unnecessary exposition
+
+4. Subplots and Themes
+Evaluate:
+- effectiveness of subplots
+- relationship between subplots and the main story
+- clarity and consistency of themes
+- whether themes emerge naturally from the story
+
+5. Originality and Creativity
+Evaluate:
+- originality of the premise
+- creativity of scenes and situations
+- predictability
+- distinctive storytelling choices
+- memorable elements
+
+IMPORTANT RULES:
+
+- Base the evaluation only on the screenplay provided.
+- Do not invent events, characters, scenes, or motivations that are not present.
+- Be constructive and specific.
+- Mention strengths as well as weaknesses.
+- Refer to concrete scenes, characters, or story moments where useful.
+- Return valid JSON only.
+- Do not include Markdown formatting.
+- Do not place the JSON inside code fences.
+
+Return exactly this JSON structure:
+
+{
+  "overall_score": 0,
+  "summary": "",
+  "plot_structure_and_pacing": {
+    "score": 0,
+    "strengths": [],
+    "weaknesses": [],
+    "analysis": ""
+  },
+  "character_development_and_motivations": {
+    "score": 0,
+    "strengths": [],
+    "weaknesses": [],
+    "analysis": ""
+  },
+  "dialogue_and_interactions": {
+    "score": 0,
+    "strengths": [],
+    "weaknesses": [],
+    "analysis": ""
+  },
+  "subplots_and_themes": {
+    "score": 0,
+    "strengths": [],
+    "weaknesses": [],
+    "analysis": ""
+  },
+  "originality_and_creativity": {
+    "score": 0,
+    "strengths": [],
+    "weaknesses": [],
+    "analysis": ""
+  },
+  "top_strengths": [],
+  "priority_improvements": [],
+  "recommendation": ""
+}
+
+SCORING:
+
+Each category must receive a score from 1 to 10.
+
+overall_score must also be from 1 to 10 and should reflect the quality of the screenplay across all five categories.
+
+SCREENPLAY:
+
+{{SCREENPLAY}}

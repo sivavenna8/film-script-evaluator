@@ -1,0 +1,327 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+
+Description: >
+  Film Script Evaluator using Amazon API Gateway, AWS Lambda,
+  Amazon S3 and Amazon Bedrock.
+
+Parameters:
+
+  ScriptBucketName:
+    Type: String
+    Description: Globally unique S3 bucket name used by the application.
+
+  BedrockModelId:
+    Type: String
+    Default: amazon.nova-lite-v1:0
+    Description: Amazon Bedrock model used for screenplay evaluation.
+
+
+Globals:
+
+  Function:
+    Runtime: python3.12
+    Architectures:
+      - x86_64
+
+
+Resources:
+
+  # ==================================================
+  # S3
+  # ==================================================
+
+  ScriptBucket:
+    Type: AWS::S3::Bucket
+
+    Properties:
+      BucketName: !Ref ScriptBucketName
+
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+
+  # ==================================================
+  # API Gateway
+  # ==================================================
+
+  FilmScriptApi:
+    Type: AWS::Serverless::Api
+
+    Properties:
+      Name: film-script-evaluator-api
+      StageName: prod
+
+      BinaryMediaTypes:
+        - application/octet-stream
+        - application/xml
+        - text/xml
+
+      Cors:
+        AllowMethods: "'POST,GET,OPTIONS'"
+        AllowHeaders: "'Content-Type,X-File-Name'"
+        AllowOrigin: "'*'"
+
+
+  # ==================================================
+  # Upload / Ingest Lambda
+  # ==================================================
+
+  IngestFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      CodeUri: src/ingest_lambda/
+      Handler: lambda_function.lambda_handler
+
+      MemorySize: 256
+      Timeout: 30
+
+      Environment:
+        Variables:
+          BUCKET_NAME: !Ref ScriptBucketName
+
+      Policies:
+
+        - Statement:
+
+            - Sid: UploadScripts
+              Effect: Allow
+              Action:
+                - s3:PutObject
+              Resource: !Sub
+                - "arn:aws:s3:::${BucketName}/scripts/*"
+                - BucketName: !Ref ScriptBucketName
+
+      Events:
+
+        UploadScript:
+          Type: Api
+
+          Properties:
+            RestApiId: !Ref FilmScriptApi
+            Path: /scripts
+            Method: POST
+
+
+  # ==================================================
+  # FDX -> JSON Converter Lambda
+  # ==================================================
+
+  ConverterFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      CodeUri: src/converter_lambda/
+      Handler: lambda_function.lambda_handler
+
+      MemorySize: 256
+      Timeout: 30
+
+      Environment:
+        Variables:
+          BUCKET_NAME: !Ref ScriptBucketName
+
+      Policies:
+
+        - Statement:
+
+            - Sid: ReadUploadedScripts
+              Effect: Allow
+              Action:
+                - s3:GetObject
+              Resource: !Sub
+                - "arn:aws:s3:::${BucketName}/scripts/*"
+                - BucketName: !Ref ScriptBucketName
+
+            - Sid: WriteConvertedScripts
+              Effect: Allow
+              Action:
+                - s3:PutObject
+              Resource: !Sub
+                - "arn:aws:s3:::${BucketName}/converted/*"
+                - BucketName: !Ref ScriptBucketName
+
+      Events:
+
+        ScriptUploaded:
+          Type: S3
+
+          Properties:
+            Bucket: !Ref ScriptBucket
+
+            Events:
+              - s3:ObjectCreated:*
+
+            Filter:
+              S3Key:
+                Rules:
+
+                  - Name: prefix
+                    Value: scripts/
+
+                  - Name: suffix
+                    Value: .fdx
+
+
+  # ==================================================
+  # Bedrock Evaluator Lambda
+  # ==================================================
+
+  EvaluatorFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      CodeUri: src/evaluator_lambda/
+      Handler: lambda_function.lambda_handler
+
+      MemorySize: 512
+      Timeout: 90
+
+      Environment:
+        Variables:
+          BUCKET_NAME: !Ref ScriptBucketName
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+
+      Policies:
+
+        - Statement:
+
+            - Sid: ReadConvertedScripts
+              Effect: Allow
+              Action:
+                - s3:GetObject
+              Resource: !Sub
+                - "arn:aws:s3:::${BucketName}/converted/*"
+                - BucketName: !Ref ScriptBucketName
+
+            - Sid: WriteEvaluations
+              Effect: Allow
+              Action:
+                - s3:PutObject
+              Resource: !Sub
+                - "arn:aws:s3:::${BucketName}/evaluations/*"
+                - BucketName: !Ref ScriptBucketName
+
+            - Sid: InvokeBedrock
+              Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              Resource: "*"
+
+      Events:
+
+        ConvertedScriptCreated:
+          Type: S3
+
+          Properties:
+            Bucket: !Ref ScriptBucket
+
+            Events:
+              - s3:ObjectCreated:*
+
+            Filter:
+              S3Key:
+                Rules:
+
+                  - Name: prefix
+                    Value: converted/
+
+                  - Name: suffix
+                    Value: .json
+
+
+  # ==================================================
+  # Result Retrieval Lambda
+  # ==================================================
+
+  ResultFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      CodeUri: src/result_lambda/
+      Handler: lambda_function.lambda_handler
+
+      MemorySize: 256
+      Timeout: 15
+
+      Environment:
+        Variables:
+          BUCKET_NAME: !Ref ScriptBucketName
+
+      Policies:
+
+        - Statement:
+
+            - Sid: ListEvaluationBucket
+              Effect: Allow
+              Action:
+                - s3:ListBucket
+              Resource: !Sub
+                - "arn:aws:s3:::${BucketName}"
+                - BucketName: !Ref ScriptBucketName
+
+            - Sid: ReadEvaluationResults
+              Effect: Allow
+              Action:
+                - s3:GetObject
+              Resource: !Sub
+                - "arn:aws:s3:::${BucketName}/evaluations/*"
+                - BucketName: !Ref ScriptBucketName
+
+      Events:
+
+        GetEvaluation:
+          Type: Api
+
+          Properties:
+            RestApiId: !Ref FilmScriptApi
+            Path: /evaluations/{id}
+            Method: GET
+
+Outputs:
+
+  ApiEndpoint:
+    Description: API endpoint used to submit FDX screenplay files.
+    Value: !Sub >
+      https://${FilmScriptApi}.execute-api.${AWS::Region}.amazonaws.com/prod/scripts
+
+
+  EvaluationEndpoint:
+    Description: API endpoint used to retrieve screenplay evaluations.
+    Value: !Sub >
+      https://${FilmScriptApi}.execute-api.${AWS::Region}.amazonaws.com/prod/evaluations/{id}
+
+
+  BucketName:
+    Description: S3 bucket used by the film script evaluator.
+    Value: !Ref ScriptBucket
+
+
+  IngestFunctionArn:
+    Description: Script upload Lambda ARN.
+    Value: !GetAtt IngestFunction.Arn
+
+
+  ConverterFunctionArn:
+    Description: FDX converter Lambda ARN.
+    Value: !GetAtt ConverterFunction.Arn
+
+
+  EvaluatorFunctionArn:
+    Description: Bedrock evaluator Lambda ARN.
+    Value: !GetAtt EvaluatorFunction.Arn
+
+
+  ResultFunctionArn:
+    Description: Evaluation result retrieval Lambda ARN.
+    Value: !GetAtt ResultFunction.Arn
