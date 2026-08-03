@@ -203,7 +203,7 @@ async function pollForEvaluation(
   evaluationId
 ) {
 
-  const maxAttempts = 30;
+  const maxAttempts = 90;
 
   for (
     let attempt = 1;
