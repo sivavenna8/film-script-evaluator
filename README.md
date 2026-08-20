@@ -1,41 +1,62 @@
 # Film Script Evaluator
 
-A serverless AI application for evaluating Final Draft (`.fdx`) film scripts using AWS.
+**A serverless, event-driven AI pipeline that converts Final Draft screenplays into structured evaluations using Python, AWS and Amazon Bedrock.**
 
-The application accepts a screenplay, converts the Final Draft XML structure into normalized JSON, evaluates the screenplay using Amazon Bedrock, stores the result in Amazon S3, and exposes the evaluation through an API and lightweight web interface.
+A client uploads an `.fdx` screenplay and immediately receives an evaluation ID. The system preserves screenplay semantics while converting XML to normalized JSON, evaluates the structured script asynchronously with an LLM, validates the model response and exposes the finished report through a REST API and lightweight web interface.
 
-## Objective
+## Why it exists
 
-The application evaluates film scripts across the following areas:
+Screenplays are long, structured documents that do not fit cleanly into a single synchronous model request. This project separates ingestion, conversion, evaluation and retrieval so each stage has a clear responsibility and the client does not remain blocked while AI processing completes.
 
-- Plot structure and pacing
-- Character development and motivations
-- Dialogue and interactions
-- Subplots and themes
-- Originality and creativity
+## What it does
 
-The solution uses:
-
-- Amazon API Gateway
-- AWS Lambda
-- Amazon S3
-- Amazon Bedrock
-- AWS SAM / CloudFormation
+- Accepts `.fdx` uploads through API Gateway and returns `202 Accepted`
+- Preserves scenes, action, characters, dialogue and screenplay metadata during XML-to-JSON conversion
+- Uses S3 events to trigger independent conversion and evaluation stages
+- Invokes Amazon Bedrock through the Converse API with a configurable model
+- Validates structured JSON output across five screenplay dimensions
+- Stores source files, normalized scripts and evaluations in private encrypted S3 storage
+- Provides a polling API and browser interface for retrieving the final report
 
 ## Architecture
 
-Client / Browser  
-→ API Gateway  
-→ Ingest Lambda  
-→ S3 `scripts/`  
-→ Converter Lambda  
-→ S3 `converted/`  
-→ Evaluator Lambda  
-→ Amazon Bedrock  
-→ S3 `evaluations/`  
-→ Result Lambda  
-→ API Gateway  
-→ Browser / Client
+```text
+Client
+  |
+  v
+API Gateway -> Ingest Lambda -> S3 scripts/
+                                  |
+                                  v
+                         Converter Lambda -> S3 converted/
+                                               |
+                                               v
+                                      Evaluator Lambda -> Amazon Bedrock
+                                               |
+                                               v
+                                         S3 evaluations/
+                                               |
+                                               v
+Client <- API Gateway <- Result Lambda
+```
+
+## Tech stack
+
+- **Language:** Python 3.12
+- **AI:** Amazon Bedrock, Converse API, Amazon Nova Lite, structured model outputs
+- **AWS:** Lambda, API Gateway, S3, IAM
+- **Infrastructure:** AWS SAM and CloudFormation
+- **Interface:** HTML, CSS and JavaScript
+- **Quality:** converter/evaluator tests, example inputs and documented deployment validation
+
+## Engineering highlights
+
+- **Asynchronous API design:** decouples upload from model latency using an evaluation ID and polling contract.
+- **Event-driven processing:** S3 object events move the screenplay through independent pipeline stages.
+- **Domain-aware parsing:** normalizes Final Draft XML while preserving screenplay-specific structure.
+- **Reliable LLM integration:** constrains the prompt, uses a low temperature and validates the expected JSON schema before storage.
+- **Least-privilege IAM:** each Lambda receives access only to the S3 prefixes and Bedrock actions it needs.
+- **Infrastructure as code:** the API, functions, encrypted bucket, notifications and permissions are reproducible through SAM/CloudFormation.
+- **Explicit production trade-offs:** the documentation identifies authentication, presigned uploads, queues, retries, status persistence and observability as the next hardening steps.
 
 ## Application Flow
 
